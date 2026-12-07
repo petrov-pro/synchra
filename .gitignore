@@ -11,3 +11,6 @@ app/debug/
 # Play upload key (path and passwords live in local.properties)
 *.jks
 *.keystore
+
+# Firebase config (crash reports), from the Firebase console
+app/google-services.json

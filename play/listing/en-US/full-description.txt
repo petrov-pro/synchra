@@ -1,0 +1,27 @@
+Synchra shows what is being said and its translation live, as people talk — without waiting for the end of a sentence. Put the phone on the table in a meeting, a lecture or a conversation and read along in your language.
+
+FREE MODE — NO ACCOUNT, NOTHING LEAVES THE PHONE
+• Speech recognition runs on the phone (NVIDIA Nemotron, 28 languages)
+• Translation runs on the phone (Google ML Kit)
+• One-time download of the speech model (about 650 MB)
+
+PAID MODE — BEST QUALITY, WITH YOUR OWN API KEYS
+• Soniox cloud recognition and translation: 60 languages, translation with the context of the conversation
+• Speakers told apart: "Speaker 1:", "Speaker 2:"…
+• Context notes (topic, names, terms) for better recognition of jargon and names
+• Summaries of finished conversations by Claude: topic, overview, decisions and results
+• Session time limit: pauses after an hour without activity, so a forgotten session does not run up costs
+• Costs about $0.12–0.23 per hour of audio, paid directly to the providers
+
+FEATURES
+• Live transcription and translation side by side, or only one of them
+• A new paragraph after each pause
+• Scroll back while recording; one tap returns to the newest words
+• Keeps recording with the screen off or in another app
+• History of all conversations on the device: reopen, copy or delete
+• Adjustable text size
+
+PRIVACY
+No ads, no accounts, no tracking. Conversations are stored only on your phone. Anonymous crash reports are sent only if you turn them on.
+
+Synchra is an open-source personal project: github.com/petrov-pro/synchra
