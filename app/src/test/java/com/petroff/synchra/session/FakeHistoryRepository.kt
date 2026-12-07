@@ -5,7 +5,7 @@ import com.petroff.synchra.history.HistoryRepository
 
 class FakeHistoryRepository : HistoryRepository {
     val addedRecords = mutableListOf<ConversationRecord>()
-    private val records = mutableListOf<ConversationRecord>()
+    val records = mutableListOf<ConversationRecord>()
 
     override suspend fun getRecords(): List<ConversationRecord> = records.toList()
 
@@ -18,6 +18,7 @@ class FakeHistoryRepository : HistoryRepository {
 
     override suspend fun addRecord(record: ConversationRecord) {
         addedRecords.add(record)
+        records.removeAll { it.id == record.id }
         records.add(0, record)
     }
 

@@ -1,5 +1,6 @@
 package com.petroff.synchra.ui
 
+import com.petroff.synchra.config.DEFAULT_TEXT_SIZE_SP
 import com.petroff.synchra.config.Mode
 
 import androidx.compose.foundation.Image
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import com.petroff.synchra.config.limitLabel
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -74,8 +77,17 @@ fun MainScreen(
     onCrashReportsConsent: (Boolean) -> Unit = {},
     // Settings: a small icon in the text's corner while nobody speaks.
     showSilenceIcon: Boolean = true,
+    // Settings: size of the live text.
+    textSizeSp: Int = DEFAULT_TEXT_SIZE_SP,
+    // A session paused by the time limit: Continue listens on, Stop ends it.
+    onContinueSession: () -> Unit = {},
+    onStopPaused: () -> Unit = {},
 ) {
     var showContextDialog by remember { mutableStateOf(false) }
+
+    uiState.pausedAfterMinutes?.let { minutes ->
+        PausedDialog(minutes, onContinue = onContinueSession, onStop = onStopPaused)
+    }
 
     if (askCrashReportsConsent) {
         CrashReportsConsentDialog(onAnswer = onCrashReportsConsent)
@@ -203,6 +215,7 @@ fun MainScreen(
                     translatedText = uiState.translatedText,
                     translationNote = if (uiState.translationRequested) null
                     else "No translation: this recording was started in Transcription mode.",
+                    textSizeSp = textSizeSp,
                     modifier = Modifier.fillMaxSize(),
                 )
                 val silent = uiState.isListening && !uiState.isSending && !uiState.isPreparing
@@ -291,4 +304,16 @@ internal fun ViewMode.label(): String = when (this) {
     ViewMode.BOTH -> "Both"
     ViewMode.TRANSCRIPTION_ONLY -> "Transcription"
     ViewMode.TRANSLATION_ONLY -> "Translation"
+}
+
+// Not dismissed by a tap outside or Back: the customer decides whether to keep paying.
+@Composable
+private fun PausedDialog(minutes: Int, onContinue: () -> Unit, onStop: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        text = { Text("Paused after ${limitLabel(minutes)}. Continue?") },
+        confirmButton = { TextButton(onClick = onContinue) { Text("Continue") } },
+        dismissButton = { TextButton(onClick = onStop) { Text("Stop") } },
+    )
 }

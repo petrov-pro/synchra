@@ -49,6 +49,12 @@ import com.petroff.synchra.config.DEFAULT_SOURCE_LANGUAGE
 import com.petroff.synchra.config.DEFAULT_TARGET_LANGUAGE
 import com.petroff.synchra.config.Language
 import com.petroff.synchra.config.Mode
+import com.petroff.synchra.config.limitLabel
+import com.petroff.synchra.config.SESSION_LIMIT_CHOICES
+import com.petroff.synchra.config.DEFAULT_SESSION_LIMIT_MINUTES
+import com.petroff.synchra.config.DEFAULT_TEXT_SIZE_SP
+import com.petroff.synchra.config.TEXT_SIZE_CHOICES
+import com.petroff.synchra.config.TEXT_SIZE_LABELS
 import com.petroff.synchra.config.sourceLanguagesFor
 import com.petroff.synchra.config.targetLanguagesFor
 import com.petroff.synchra.asr.ModelState
@@ -87,6 +93,11 @@ fun SettingsScreen(
     // Applied at once too.
     showSilenceIcon: Boolean = true,
     onShowSilenceIconChange: (Boolean) -> Unit = {},
+    // Paid mode; applied at once too.
+    sessionLimitMinutes: Int = DEFAULT_SESSION_LIMIT_MINUTES,
+    onSessionLimitChange: (Int) -> Unit = {},
+    textSizeSp: Int = DEFAULT_TEXT_SIZE_SP,
+    onTextSizeChange: (Int) -> Unit = {},
     // Free / Paid: switched here, applied on Save like the keys.
     currentMode: Mode = Mode.PAID,
     onSaveMode: (Mode) -> Unit = {},
@@ -210,7 +221,7 @@ fun SettingsScreen(
                             ) { Text(label) }
                         }
                     }
-                    if (isRecording) StopRecordingFirst()
+                    if (isRecording) StopRecordingFirst("switch the mode")
                 }
             }
 
@@ -312,6 +323,23 @@ fun SettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
 
             FieldRow(
+                field = "Text size",
+                helpText = "Size of the source and translation text, while recording and in " +
+                    "saved conversations.",
+                onShowHelp = { helpDialog = it },
+            ) {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().testTag("textSize")) {
+                    TEXT_SIZE_CHOICES.forEachIndexed { index, sp ->
+                        SegmentedButton(
+                            selected = textSizeSp == sp,
+                            onClick = { onTextSizeChange(sp) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = TEXT_SIZE_CHOICES.size),
+                        ) { Text(TEXT_SIZE_LABELS[index]) }
+                    }
+                }
+            }
+
+            FieldRow(
                 field = "Silence icon",
                 helpText = "While recording, a small crossed-out microphone in the bottom right " +
                     "corner of the text shows that nobody is speaking. Each pause also starts " +
@@ -325,6 +353,24 @@ fun SettingsScreen(
                         onCheckedChange = onShowSilenceIconChange,
                         modifier = Modifier.testTag("silenceIconSwitch"),
                     )
+                }
+            }
+
+            if (modeField == Mode.PAID) FieldRow(
+                field = "Session time limit",
+                helpText = "Stops a forgotten recording so it doesn't keep spending your Soniox " +
+                    "balance: after this long without a touch in Synchra, recording pauses and " +
+                    "asks whether to continue. Any touch in the app starts the count over.",
+                onShowHelp = { helpDialog = it },
+            ) {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().testTag("sessionLimit")) {
+                    SESSION_LIMIT_CHOICES.forEachIndexed { index, minutes ->
+                        SegmentedButton(
+                            selected = sessionLimitMinutes == minutes,
+                            onClick = { onSessionLimitChange(minutes) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = SESSION_LIMIT_CHOICES.size),
+                        ) { Text(if (minutes == 0) "Off" else limitLabel(minutes)) }
+                    }
                 }
             }
 
@@ -359,8 +405,9 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun StopRecordingFirst() {
-    Text("Stop recording first", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun StopRecordingFirst(toDo: String) {
+    // Says why the control is grey and where to go: Stop is on the main screen, not here.
+    Text("Recording is on — stop it on the main screen to $toDo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The speech model's status with the one button that fits it. */
@@ -393,6 +440,9 @@ private fun SpeechModelRow(
                 is ModelState.Downloading, is ModelState.Unpacking -> TextButton(onClick = onCancel) { Text("Cancel") }
                 ModelState.Ready -> TextButton(onClick = onDelete, enabled = !isRecording) { Text("Delete") }
             }
+        }
+        if (isRecording && (state == ModelState.Ready || state == ModelState.Failed)) {
+            StopRecordingFirst("delete the model")
         }
         if (state is ModelState.Downloading) {
             LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())

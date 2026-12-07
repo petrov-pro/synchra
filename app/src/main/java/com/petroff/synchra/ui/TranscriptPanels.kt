@@ -32,7 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.petroff.synchra.config.DEFAULT_TEXT_SIZE_SP
 import kotlinx.coroutines.launch
 import com.petroff.synchra.session.ViewMode
 
@@ -51,12 +55,15 @@ fun TranscriptPanels(
     modifier: Modifier = Modifier,
     // Shown in place of the translation when there is none to show and why.
     translationNote: String? = null,
+    // Settings: size of the text in both panels.
+    textSizeSp: Int = DEFAULT_TEXT_SIZE_SP,
 ) {
     Column(modifier = modifier) {
         if (viewMode != ViewMode.TRANSLATION_ONLY) {
             TextPanel(
                 label = "Source",
                 text = sourceText,
+                textSizeSp = textSizeSp,
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("sourcePanel"),
             )
         }
@@ -68,6 +75,7 @@ fun TranscriptPanels(
             TextPanel(
                 label = "Translation",
                 text = translatedText,
+                textSizeSp = textSizeSp,
                 note = translationNote.takeIf { translatedText.isBlank() },
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("translationPanel"),
             )
@@ -76,7 +84,13 @@ fun TranscriptPanels(
 }
 
 @Composable
-private fun TextPanel(label: String, text: String, modifier: Modifier = Modifier, note: String? = null) {
+private fun TextPanel(
+    label: String,
+    text: String,
+    textSizeSp: Int,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+) {
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     // Follows the latest text until the user scrolls away; scrolling back to the end, or the
@@ -114,13 +128,33 @@ private fun TextPanel(label: String, text: String, modifier: Modifier = Modifier
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.headlineSmall,
+            val labelColor = MaterialTheme.colorScheme.primary
+            val paragraphs = remember(text, labelColor) {
+                val labelStyle = SpanStyle(fontWeight = FontWeight.Bold, color = labelColor)
+                text.split(PARAGRAPH_BREAK).map { withSpeakerLabels(it, labelStyle) }
+            }
+            // One Text per paragraph, so the gap between them is a small fixed space rather
+            // than a whole blank line of headline-sized text.
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scrollState),
-            )
+            ) {
+                // Lines closer than the headline style's own spacing: more text fits on screen.
+                val style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = textSizeSp.sp,
+                    lineHeight = (textSizeSp * LINE_HEIGHT).sp,
+                )
+                paragraphs.forEachIndexed { index, paragraph ->
+                    // A new speaker gets a bit more room than a pause in the same voice.
+                    val gap = when {
+                        index == 0 -> 0.dp
+                        paragraph.spanStyles.isNotEmpty() -> SPEAKER_GAP
+                        else -> PARAGRAPH_GAP
+                    }
+                    Text(text = paragraph, style = style, modifier = Modifier.padding(top = gap))
+                }
+            }
             JumpToLatestButton(
                 visible = showJump,
                 onClick = {
@@ -153,3 +187,12 @@ private fun JumpToLatestButton(visible: Boolean, onClick: () -> Unit, modifier: 
 
 // How far above the latest text the user must be for the jump button to show.
 private val JUMP_BUTTON_DISTANCE = 120.dp
+
+// How transcripts separate paragraphs (a pause or a change of speaker), and the space shown
+// before a paragraph: more before a "Speaker N:" one.
+private const val PARAGRAPH_BREAK = "\n\n"
+private val PARAGRAPH_GAP = 4.dp
+private val SPEAKER_GAP = 12.dp
+
+// Line height as a multiple of the font size (the headline style has ~1.33).
+private const val LINE_HEIGHT = 1.15f
